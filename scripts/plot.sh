@@ -6,6 +6,22 @@
 set -eu
 # Dấu chấm thập phân, không theo locale tiếng Việt (dấu phẩy).
 export LC_ALL=C
+
+if ! command -v gnuplot > /dev/null; then
+    echo "Chưa có gnuplot, cài bằng: apt-get install -y gnuplot-nox" >&2
+    exit 1
+fi
+# Bản gnuplot cũ không có tùy chọn dashtype (nét đứt): khi đó vẽ nét liền.
+if gnuplot -e 'set arrow from 0,0 to 1,1 nohead dashtype 2' > /dev/null 2>&1; then
+    HAS_DASHTYPE=1
+else
+    HAS_DASHTYPE=0
+fi
+dash() {
+    if [ "$HAS_DASHTYPE" = 1 ]; then
+        echo "dashtype $1"
+    fi
+}
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DIR="${1:-$ROOT/results}"
 LOAD_AT=15
@@ -57,7 +73,7 @@ set key ${6:-right bottom} box opaque
 set grid
 set xrange [0:$DURATION]
 set yrange $4
-set arrow from $LOAD_AT, graph 0 to $LOAD_AT, graph 1 nohead dashtype 2 linecolor rgb "#888888"
+set arrow from $LOAD_AT, graph 0 to $LOAD_AT, graph 1 nohead $(dash 2) linecolor rgb "#888888"
 set label "bắt đầu tải nặng" at $LOAD_AT, graph ${7:-0.9} right offset -1,0
 plot $5
 EOF
@@ -89,7 +105,7 @@ add_path() {
         if [ -n "$paths_lines" ]; then
             paths_lines="$paths_lines, "
         fi
-        paths_lines="$paths_lines\"$DIR/link_$1.csv\" every ::1 using 1:(\$$2*8/1000000) with lines linewidth 2 dashtype $4 linecolor rgb \"$(color "$1")\" title \"$1: $3\""
+        paths_lines="$paths_lines\"$DIR/link_$1.csv\" every ::1 using 1:(\$$2*8/1000000) with lines linewidth 2 $(dash "$4") linecolor rgb \"$(color "$1")\" title \"$1: $3\""
     fi
 }
 add_path base 2 "đường dài" 1
